@@ -1,0 +1,612 @@
+[
+  {
+    "code": "SZ000100",
+    "name": "TCL科技",
+    "change_pct": "+10.11%",
+    "price": 5.12,
+    "turnover": "10.83%",
+    "total_amount": "10356479100",
+    "total_mcap": "106500416000",
+    "circ_mcap": "97956016000"
+  },
+  {
+    "code": "SH600876",
+    "name": "凯盛新能",
+    "change_pct": "+10.05%",
+    "price": 9.42,
+    "turnover": "1.91%",
+    "total_amount": "70271837",
+    "total_mcap": "6082258200",
+    "circ_mcap": "3727258200"
+  },
+  {
+    "code": "SH601117",
+    "name": "中国化学",
+    "change_pct": "+10.04%",
+    "price": 8.22,
+    "turnover": "2.90%",
+    "total_amount": "1380958000",
+    "total_mcap": "50196796000",
+    "circ_mcap": "50043914000"
+  },
+  {
+    "code": "SH600110",
+    "name": "诺德股份",
+    "change_pct": "+10.03%",
+    "price": 17.22,
+    "turnover": "0.86%",
+    "total_amount": "255753780",
+    "total_mcap": "29879816000",
+    "circ_mcap": "29879816000"
+  },
+  {
+    "code": "SZ000679",
+    "name": "大连友谊",
+    "change_pct": "+10.03%",
+    "price": 7.35,
+    "turnover": "6.01%",
+    "total_amount": "150029720",
+    "total_mcap": "2619540000",
+    "circ_mcap": "2619540000"
+  },
+  {
+    "code": "SZ001282",
+    "name": "三联锻造",
+    "change_pct": "+10.03%",
+    "price": 21.18,
+    "turnover": "8.13%",
+    "total_amount": "255315790",
+    "total_mcap": "4705891000",
+    "circ_mcap": "3234762100"
+  },
+  {
+    "code": "SZ002141",
+    "name": "贤丰控股",
+    "change_pct": "+10.03%",
+    "price": 4.28,
+    "turnover": "16.00%",
+    "total_amount": "683452440",
+    "total_mcap": "4420965200",
+    "circ_mcap": "4420965200"
+  },
+  {
+    "code": "SH601636",
+    "name": "旗滨集团",
+    "change_pct": "+10.03%",
+    "price": 8.67,
+    "turnover": "2.03%",
+    "total_amount": "521194300",
+    "total_mcap": "25651528000",
+    "circ_mcap": "25651528000"
+  },
+  {
+    "code": "SZ002828",
+    "name": "贝肯能源",
+    "change_pct": "+10.02%",
+    "price": 9.77,
+    "turnover": "10.83%",
+    "total_amount": "204549930",
+    "total_mcap": "1963648900",
+    "circ_mcap": "1963648900"
+  },
+  {
+    "code": "SZ002161",
+    "name": "远 望 谷",
+    "change_pct": "+10.02%",
+    "price": 6.26,
+    "turnover": "6.22%",
+    "total_amount": "273612600",
+    "total_mcap": "4630881300",
+    "circ_mcap": "4629954500"
+  },
+  {
+    "code": "SH600676",
+    "name": "交运股份",
+    "change_pct": "+10.02%",
+    "price": 7.03,
+    "turnover": "1.75%",
+    "total_amount": "124905712",
+    "total_mcap": "7230305400",
+    "circ_mcap": "7230305400"
+  },
+  {
+    "code": "SZ000777",
+    "name": "中核科技",
+    "change_pct": "+10.02%",
+    "price": 21.86,
+    "turnover": "20.24%",
+    "total_amount": "1668248400",
+    "total_mcap": "8381508600",
+    "circ_mcap": "8381360700"
+  },
+  {
+    "code": "SH603458",
+    "name": "勘设股份",
+    "change_pct": "+10.01%",
+    "price": 14.72,
+    "turnover": "12.11%",
+    "total_amount": "505694330",
+    "total_mcap": "4506152800",
+    "circ_mcap": "4506152800"
+  },
+  {
+    "code": "SZ002741",
+    "name": "光华科技",
+    "change_pct": "+10.01%",
+    "price": 39.44,
+    "turnover": "4.76%",
+    "total_amount": "793648970",
+    "total_mcap": "18340480000",
+    "circ_mcap": "16815568000"
+  },
+  {
+    "code": "SH600192",
+    "name": "长城电工",
+    "change_pct": "+10.01%",
+    "price": 8.35,
+    "turnover": "6.55%",
+    "total_amount": "239404430",
+    "total_mcap": "3688595800",
+    "circ_mcap": "3688595800"
+  },
+  {
+    "code": "SZ002906",
+    "name": "华阳集团",
+    "change_pct": "+10.01%",
+    "price": 28.9,
+    "turnover": "2.14%",
+    "total_amount": "314111760",
+    "total_mcap": "15170160000",
+    "circ_mcap": "15161304000"
+  },
+  {
+    "code": "SZ002918",
+    "name": "蒙娜丽莎",
+    "change_pct": "+10.01%",
+    "price": 12.53,
+    "turnover": "12.42%",
+    "total_amount": "317032340",
+    "total_mcap": "5122513500",
+    "circ_mcap": "2683988200"
+  },
+  {
+    "code": "SH603976",
+    "name": "正川股份",
+    "change_pct": "+10.01%",
+    "price": 27.7,
+    "turnover": "3.65%",
+    "total_amount": "147931880",
+    "total_mcap": "4188346600",
+    "circ_mcap": "4188346600"
+  },
+  {
+    "code": "SZ002989",
+    "name": "中天精装",
+    "change_pct": "+10.01%",
+    "price": 33.97,
+    "turnover": "10.85%",
+    "total_amount": "661374100",
+    "total_mcap": "6848892800",
+    "circ_mcap": "6227980700"
+  },
+  {
+    "code": "SZ002579",
+    "name": "中京电子",
+    "change_pct": "+10.01%",
+    "price": 18.47,
+    "turnover": "16.27%",
+    "total_amount": "1678982100",
+    "total_mcap": "11315065900",
+    "circ_mcap": "10775617700"
+  },
+  {
+    "code": "SZ002254",
+    "name": "泰和新材",
+    "change_pct": "+10.01%",
+    "price": 18.58,
+    "turnover": "12.99%",
+    "total_amount": "1971350300",
+    "total_mcap": "15924122000",
+    "circ_mcap": "15805005000"
+  },
+  {
+    "code": "SH603002",
+    "name": "宏昌电子",
+    "change_pct": "+10.00%",
+    "price": 23.2,
+    "turnover": "6.40%",
+    "total_amount": "1664727400",
+    "total_mcap": "26310621000",
+    "circ_mcap": "26310621000"
+  },
+  {
+    "code": "SH603285",
+    "name": "键邦股份",
+    "change_pct": "+10.00%",
+    "price": 50.58,
+    "turnover": "6.08%",
+    "total_amount": "185131070",
+    "total_mcap": "8092800000",
+    "circ_mcap": "3150971100"
+  },
+  {
+    "code": "SH603186",
+    "name": "华正新材",
+    "change_pct": "+10.00%",
+    "price": 226.67,
+    "turnover": "10.08%",
+    "total_amount": "3547878000",
+    "total_mcap": "35539707000",
+    "circ_mcap": "35539707000"
+  },
+  {
+    "code": "SH603929",
+    "name": "亚翔集成",
+    "change_pct": "+10.00%",
+    "price": 232.18,
+    "turnover": "4.61%",
+    "total_amount": "2133086800",
+    "total_mcap": "49537925000",
+    "circ_mcap": "49537925000"
+  },
+  {
+    "code": "SZ002938",
+    "name": "鹏鼎控股",
+    "change_pct": "+10.00%",
+    "price": 119.01,
+    "turnover": "2.74%",
+    "total_amount": "7336976000",
+    "total_mcap": "275810040000",
+    "circ_mcap": "274839630000"
+  },
+  {
+    "code": "SZ002916",
+    "name": "深南电路",
+    "change_pct": "+10.00%",
+    "price": 444.27,
+    "turnover": "1.77%",
+    "total_amount": "5076006200",
+    "total_mcap": "302621880000",
+    "circ_mcap": "295354890000"
+  },
+  {
+    "code": "SZ002491",
+    "name": "通鼎互联",
+    "change_pct": "+10.00%",
+    "price": 28.71,
+    "turnover": "15.86%",
+    "total_amount": "5128763100",
+    "total_mcap": "35313142000",
+    "circ_mcap": "33776421000"
+  },
+  {
+    "code": "SZ002201",
+    "name": "九鼎新材",
+    "change_pct": "+10.00%",
+    "price": 12.76,
+    "turnover": "9.59%",
+    "total_amount": "718153140",
+    "total_mcap": "8314878400",
+    "circ_mcap": "7681815400"
+  },
+  {
+    "code": "SZ001339",
+    "name": "智微智能",
+    "change_pct": "+10.00%",
+    "price": 115.39,
+    "turnover": "10.92%",
+    "total_amount": "1533572800",
+    "total_mcap": "29111813000",
+    "circ_mcap": "14369870000"
+  },
+  {
+    "code": "SZ001326",
+    "name": "联域股份",
+    "change_pct": "+10.00%",
+    "price": 74.03,
+    "turnover": "11.43%",
+    "total_amount": "199337430",
+    "total_mcap": "5418996000",
+    "circ_mcap": "1778002900"
+  },
+  {
+    "code": "SZ001223",
+    "name": "欧克科技",
+    "change_pct": "+10.00%",
+    "price": 49.83,
+    "turnover": "7.25%",
+    "total_amount": "242159460",
+    "total_mcap": "6512422200",
+    "circ_mcap": "3479868100"
+  },
+  {
+    "code": "SZ000823",
+    "name": "超声电子",
+    "change_pct": "+10.00%",
+    "price": 22.11,
+    "turnover": "11.35%",
+    "total_amount": "1451940100",
+    "total_mcap": "13140601300",
+    "circ_mcap": "13140098500"
+  },
+  {
+    "code": "SZ000811",
+    "name": "冰轮环境",
+    "change_pct": "+10.00%",
+    "price": 36.52,
+    "turnover": "0.93%",
+    "total_amount": "333953670",
+    "total_mcap": "36245296000",
+    "circ_mcap": "35731010000"
+  },
+  {
+    "code": "SZ000725",
+    "name": "京东方Ａ",
+    "change_pct": "+10.00%",
+    "price": 6.71,
+    "turnover": "5.13%",
+    "total_amount": "11857686700",
+    "total_mcap": "248567440000",
+    "circ_mcap": "237313470000"
+  },
+  {
+    "code": "SZ000672",
+    "name": "上峰材料",
+    "change_pct": "+10.00%",
+    "price": 19.03,
+    "turnover": "3.71%",
+    "total_amount": "643813680",
+    "total_mcap": "18447595000",
+    "circ_mcap": "18447595000"
+  },
+  {
+    "code": "SH603989",
+    "name": "艾华集团",
+    "change_pct": "+10.00%",
+    "price": 37.73,
+    "turnover": "3.68%",
+    "total_amount": "541594770",
+    "total_mcap": "15045964000",
+    "circ_mcap": "15045964000"
+  },
+  {
+    "code": "SH603261",
+    "name": "立航科技",
+    "change_pct": "+10.00%",
+    "price": 40.7,
+    "turnover": "2.88%",
+    "total_amount": "88790009",
+    "total_mcap": "3154454400",
+    "circ_mcap": "3154454400"
+  },
+  {
+    "code": "SH600378",
+    "name": "昊华科技",
+    "change_pct": "+10.00%",
+    "price": 63.8,
+    "turnover": "10.42%",
+    "total_amount": "6816299500",
+    "total_mcap": "82301976000",
+    "circ_mcap": "68429670000"
+  },
+  {
+    "code": "SH600026",
+    "name": "中远海能",
+    "change_pct": "+10.00%",
+    "price": 19.69,
+    "turnover": "2.73%",
+    "total_amount": "1985227800",
+    "total_mcap": "107722687000",
+    "circ_mcap": "75367641000"
+  },
+  {
+    "code": "SH603773",
+    "name": "沃格光电",
+    "change_pct": "+10.00%",
+    "price": 166.13,
+    "turnover": "5.20%",
+    "total_amount": "1906553900",
+    "total_mcap": "37338819000",
+    "circ_mcap": "37325861000"
+  },
+  {
+    "code": "SZ002080",
+    "name": "中材科技",
+    "change_pct": "+10.00%",
+    "price": 82.39,
+    "turnover": "4.78%",
+    "total_amount": "6501888600",
+    "total_mcap": "138260600000",
+    "circ_mcap": "138260600000"
+  },
+  {
+    "code": "SH603115",
+    "name": "海星股份",
+    "change_pct": "+10.00%",
+    "price": 119.94,
+    "turnover": "1.77%",
+    "total_amount": "500254210",
+    "total_mcap": "29012335000",
+    "circ_mcap": "29012335000"
+  },
+  {
+    "code": "SH603139",
+    "name": "康惠股份",
+    "change_pct": "+10.00%",
+    "price": 44.13,
+    "turnover": "5.25%",
+    "total_amount": "224048610",
+    "total_mcap": "4407704400",
+    "circ_mcap": "4407704400"
+  },
+  {
+    "code": "SH603283",
+    "name": "赛腾股份",
+    "change_pct": "+9.99%",
+    "price": 63.06,
+    "turnover": "9.12%",
+    "total_amount": "1923760500",
+    "total_mcap": "22230305000",
+    "circ_mcap": "22230305000"
+  },
+  {
+    "code": "SH603324",
+    "name": "盛剑科技",
+    "change_pct": "+9.99%",
+    "price": 39.18,
+    "turnover": "9.73%",
+    "total_amount": "537004960",
+    "total_mcap": "5786085900",
+    "circ_mcap": "5786085900"
+  },
+  {
+    "code": "SH600353",
+    "name": "旭光电子",
+    "change_pct": "+9.99%",
+    "price": 38.19,
+    "turnover": "3.49%",
+    "total_amount": "1102511840",
+    "total_mcap": "31652298000",
+    "circ_mcap": "31652298000"
+  },
+  {
+    "code": "SH603637",
+    "name": "镇海股份",
+    "change_pct": "+9.99%",
+    "price": 18.27,
+    "turnover": "3.77%",
+    "total_amount": "159431930",
+    "total_mcap": "4360791000",
+    "circ_mcap": "4360791000"
+  },
+  {
+    "code": "SH603618",
+    "name": "杭电股份",
+    "change_pct": "+9.99%",
+    "price": 51.73,
+    "turnover": "4.16%",
+    "total_amount": "1458763300",
+    "total_mcap": "35764861000",
+    "circ_mcap": "35764861000"
+  },
+  {
+    "code": "SH600176",
+    "name": "中国巨石",
+    "change_pct": "+9.99%",
+    "price": 54.6,
+    "turnover": "2.96%",
+    "total_amount": "6345594700",
+    "total_mcap": "218571270000",
+    "circ_mcap": "218571270000"
+  },
+  {
+    "code": "SH600707",
+    "name": "彩虹股份",
+    "change_pct": "+9.99%",
+    "price": 12.66,
+    "turnover": "5.94%",
+    "total_amount": "2608711500",
+    "total_mcap": "45429014000",
+    "circ_mcap": "45419899000"
+  },
+  {
+    "code": "SZ000050",
+    "name": "深天马Ａ",
+    "change_pct": "+9.99%",
+    "price": 9.14,
+    "turnover": "2.29%",
+    "total_amount": "504023920",
+    "total_mcap": "22262989000",
+    "circ_mcap": "22262814000"
+  },
+  {
+    "code": "SH600237",
+    "name": "铜峰电子",
+    "change_pct": "+9.98%",
+    "price": 12.56,
+    "turnover": "11.62%",
+    "total_amount": "892730790",
+    "total_mcap": "7918951300",
+    "circ_mcap": "7845174400"
+  },
+  {
+    "code": "SH600552",
+    "name": "凯盛科技",
+    "change_pct": "+9.98%",
+    "price": 24.13,
+    "turnover": "6.91%",
+    "total_amount": "1535249900",
+    "total_mcap": "22793364000",
+    "circ_mcap": "22793364000"
+  },
+  {
+    "code": "SH600186",
+    "name": "莲花控股",
+    "change_pct": "+9.98%",
+    "price": 14.66,
+    "turnover": "11.45%",
+    "total_amount": "2941684800",
+    "total_mcap": "26281930000",
+    "circ_mcap": "26228767000"
+  },
+  {
+    "code": "SH603601",
+    "name": "再升科技",
+    "change_pct": "+9.97%",
+    "price": 15.77,
+    "turnover": "13.95%",
+    "total_amount": "2449475700",
+    "total_mcap": "18014717000",
+    "circ_mcap": "18014717000"
+  },
+  {
+    "code": "SH600579",
+    "name": "中化装备",
+    "change_pct": "+9.97%",
+    "price": 7.5,
+    "turnover": "3.81%",
+    "total_amount": "129230173",
+    "total_mcap": "3702005700",
+    "circ_mcap": "3702005700"
+  },
+  {
+    "code": "SZ002106",
+    "name": "莱宝高科",
+    "change_pct": "+9.97%",
+    "price": 14.78,
+    "turnover": "5.76%",
+    "total_amount": "585672740",
+    "total_mcap": "10431962800",
+    "circ_mcap": "10418458400"
+  },
+  {
+    "code": "SZ002404",
+    "name": "嘉欣丝绸",
+    "change_pct": "+9.97%",
+    "price": 6.84,
+    "turnover": "5.78%",
+    "total_amount": "174236450",
+    "total_mcap": "3830752500",
+    "circ_mcap": "3115917100"
+  },
+  {
+    "code": "SH603880",
+    "name": "南卫股份",
+    "change_pct": "+9.96%",
+    "price": 8.06,
+    "turnover": "2.37%",
+    "total_amount": "52274850",
+    "total_mcap": "2329678500",
+    "circ_mcap": "2329678500"
+  },
+  {
+    "code": "SH600397",
+    "name": "江钨装备",
+    "change_pct": "+9.89%",
+    "price": 18.35,
+    "turnover": "13.77%",
+    "total_amount": "2397370200",
+    "total_mcap": "18155864000",
+    "circ_mcap": "18155864000"
+  }
+]

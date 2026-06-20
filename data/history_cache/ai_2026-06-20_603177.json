@@ -1,0 +1,37 @@
+{
+  "status": "completed",
+  "code": "603177",
+  "date": "2026-06-20",
+  "timestamp": 1781936558.1120276,
+  "platforms": [],
+  "aggregated": {
+    "final_suggestion": "不买入",
+    "confidence": "",
+    "avg_score": 0.0,
+    "positive_count": 0,
+    "total_count": 0,
+    "method_used": ""
+  },
+  "errors": [
+    {
+      "platform": "deepseek",
+      "error": "提交失败"
+    },
+    {
+      "platform": "kimi",
+      "error": "提交失败"
+    },
+    {
+      "platform": "tongyi",
+      "error": "无回复"
+    },
+    {
+      "platform": "yiyan",
+      "error": "无回复"
+    },
+    {
+      "platform": "doubao",
+      "error": "提交失败"
+    }
+  ]
+}

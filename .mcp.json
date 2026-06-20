@@ -1,0 +1,28 @@
+{
+  "mcpServers": {
+    "stock-scanner": {
+      "command": "npx",
+      "args": ["-y", "stock-scanner-mcp"],
+      "description": "Stock & crypto market data scanner — 64 tools, 46 work without API keys"
+    },
+    "alpaca": {
+      "command": "alpaca-mcp-server",
+      "args": [],
+      "description": "Alpaca trading API — stocks, ETFs, crypto, options, paper trading",
+      "env": {
+        "ALPACA_API_KEY": "",
+        "ALPACA_SECRET_KEY": "",
+        "ALPACA_PAPER_TRADE": "true"
+      }
+    },
+    "stock-research": {
+      "command": "python",
+      "args": ["-m", "stock_research.server"],
+      "description": "Stock research — market data, fundamentals, technicals, sentiment (requires Python 3.11+)",
+      "env": {
+        "ALPHA_VANTAGE_API_KEY": "",
+        "FINNHUB_API_KEY": ""
+      }
+    }
+  }
+}

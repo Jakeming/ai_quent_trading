@@ -1,0 +1,116 @@
+{
+  "timestamp": "2026-06-16 13:15:08",
+  "passed": 17,
+  "total": 18,
+  "duration": 531.6,
+  "results": [
+    {
+      "name": "依赖: Python 版本",
+      "passed": true,
+      "detail": "3.10.11",
+      "time": 0.5642409324645996
+    },
+    {
+      "name": "依赖: requests",
+      "passed": true,
+      "detail": "2.31.0",
+      "time": 0.5642409324645996
+    },
+    {
+      "name": "依赖: pandas",
+      "passed": true,
+      "detail": "2.2.2",
+      "time": 0.5642409324645996
+    },
+    {
+      "name": "依赖: numpy",
+      "passed": true,
+      "detail": "1.26.4",
+      "time": 0.5642409324645996
+    },
+    {
+      "name": "依赖: loguru",
+      "passed": true,
+      "detail": "0.7.2",
+      "time": 0.5652482509613037
+    },
+    {
+      "name": "依赖: sqlalchemy",
+      "passed": true,
+      "detail": "2.0.30",
+      "time": 0.5652482509613037
+    },
+    {
+      "name": "依赖: python-dotenv",
+      "passed": true,
+      "detail": "?",
+      "time": 0.5652482509613037
+    },
+    {
+      "name": "配置: 初始资金",
+      "passed": true,
+      "detail": "INITIAL_CAPITAL=100000",
+      "time": 0.5662474632263184
+    },
+    {
+      "name": "配置: 止损比例",
+      "passed": true,
+      "detail": "STOP_LOSS_RATIO=0.05",
+      "time": 0.5662474632263184
+    },
+    {
+      "name": "配置: 单股最大仓位",
+      "passed": true,
+      "detail": "MAX_SINGLE_STOCK_RATIO=0.05",
+      "time": 0.5672471523284912
+    },
+    {
+      "name": "配置: 日最大亏损",
+      "passed": true,
+      "detail": "MAX_DAILY_LOSS=5000",
+      "time": 0.5672471523284912
+    },
+    {
+      "name": "东方财富 API",
+      "passed": false,
+      "detail": "经过 3 次尝试后仍然失败: ('Connection aborted.', RemoteDisconnected('Remote end closed con",
+      "time": 10.56052851676941
+    },
+    {
+      "name": "mootdx 依赖",
+      "passed": true,
+      "detail": "版本: 0.11.7",
+      "time": 10.79225206375122
+    },
+    {
+      "name": "腾讯财经 API",
+      "passed": true,
+      "detail": "获取 12 条涨停记录",
+      "time": 13.805680274963379
+    },
+    {
+      "name": "自动选择数据源",
+      "passed": true,
+      "detail": "获取 162 条记录",
+      "time": 528.1715734004974
+    },
+    {
+      "name": "数据缓存",
+      "passed": true,
+      "detail": "读写正常",
+      "time": 530.4278693199158
+    },
+    {
+      "name": "数据库连接",
+      "passed": true,
+      "detail": "连接成功 (sqlite)",
+      "time": 530.5318429470062
+    },
+    {
+      "name": "统一获取接口",
+      "passed": true,
+      "detail": "获取 100 条记录",
+      "time": 531.6058926582336
+    }
+  ]
+}

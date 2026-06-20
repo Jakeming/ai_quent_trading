@@ -1,0 +1,13 @@
+{
+  "screening": {
+    "first_limit_time": "10:30",
+    "market_cap_min": 20,
+    "market_cap_max": 500,
+    "turnover_rate_min": 1,
+    "turnover_rate_max": 30,
+    "exclude_st": true,
+    "max_consecutive_limit_up": 1
+  },
+  "data_source": "mootdx",
+  "thsz_enabled": true
+}

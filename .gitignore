@@ -1,0 +1,26 @@
+# AI 量化交易系统 - 项目配置
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+venv/
+.env
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# 浏览器数据
+data/browser_profile/
+.browser_data/
+
+# 运行时
+*.log
+/tmp/
+
+# 系统
+Thumbs.db
+.DS_Store
