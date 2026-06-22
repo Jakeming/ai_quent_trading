@@ -57,7 +57,9 @@ def after_close_prompt(candidates: List[Dict]) -> str:
 {stocks_text}
 
 【输出要求】
-请严格按照以下 JSON 格式输出分析结果，不要包含其他内容：
+请严格按照以下 JSON 格式输出纯文本的分析结果，不要包含其他内容。
+不要使用 markdown 代码块、```json``` 标记或任何编译器格式。
+直接以纯文本形式输出 JSON，首字符必须是 {{，尾字符必须是 }}。
 
 {{
     "analysis_date": "YYYY-MM-DD",

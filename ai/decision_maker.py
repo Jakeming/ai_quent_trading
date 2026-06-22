@@ -64,6 +64,38 @@ def parse_json_from_response(text: str) -> Optional[dict]:
             except json.JSONDecodeError:
                 pass
 
+    # 找实际回复 JSON（跳过 prompt 中的格式示例）
+    # 先找 "analysis_date" 标记，再往左找 {，避免匹配到 prompt 里的格式示例
+    date_marker = text.find('"analysis_date"')
+    if date_marker > 0:
+        before_date = text[:date_marker]
+        # 如果 "analysis_date" 前面有 "已完成分析" → 真正的回复
+        # 或者往前找最近一个 {
+        json_start = before_date.rfind("{")
+        if json_start >= 0:
+            depth = 0
+            for i in range(json_start, len(text)):
+                if text[i] == "{":
+                    depth += 1
+                elif text[i] == "}":
+                    depth -= 1
+                    if depth == 0:
+                        block = text[json_start:i+1]
+                        try:
+                            return json.loads(block, strict=False)
+                        except json.JSONDecodeError:
+                            cleaned = re.sub(r'(?<=[{,\[])\s*\d+\s+', '', block)
+                            cleaned = re.sub(r'\n\s*\d+\s*', '\n', cleaned)
+                            cleaned = re.sub(r'^\s*\d+\s*', '', cleaned)
+                            cleaned = re.sub(r'\}\s*\d+\s*(?=[}\]])', '}', cleaned)
+                            cleaned = re.sub(r'\s+', ' ', cleaned).strip()
+                            try:
+                                return json.loads(cleaned, strict=False)
+                            except json.JSONDecodeError:
+                                pass
+                        break
+
+    # 兜底：找第一个 {
     first_brace = text.find("{")
     if first_brace >= 0:
         depth = 0
@@ -80,6 +112,8 @@ def parse_json_from_response(text: str) -> Optional[dict]:
                         cleaned = re.sub(r'(?<=[{,\[])\s*\d+\s+', '', block)
                         cleaned = re.sub(r'\n\s*\d+\s*', '\n', cleaned)
                         cleaned = re.sub(r'^\s*\d+\s*', '', cleaned)
+                        cleaned = re.sub(r'(\})\s*\d+\s*(?=[\}\]])', r'\1', cleaned)
+                        cleaned = re.sub(r'(\])\s*\d+\s*(?=[\}\]])', r'\1', cleaned)
                         cleaned = re.sub(r'\s+', ' ', cleaned).strip()
                         try:
                             return json.loads(cleaned, strict=False)
@@ -182,6 +216,7 @@ def build_meta_judgment_prompt(opinions):
     "disagree_with": "不同意哪位分析师的判断（如有）"
 }}
 """
+
 
 
 def aggregate_meta(opinions, meta_judge_func):

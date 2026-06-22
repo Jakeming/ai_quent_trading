@@ -1,9 +1,11 @@
 """
 AI 分析 API — 并行策略 + 数据库存储
 """
-import json, os, sys, time, ctypes, threading, shutil
+import json, os, sys, time, ctypes, threading, shutil, re
 from pathlib import Path
 from datetime import datetime
+
+from loguru import logger
 
 with open(Path(__file__).parent / "nowclipboard.js") as _f:
     NC = _f.read()
@@ -58,7 +60,7 @@ def analyze_platform(platform, stock_code, prompt, date, stock_name="", headless
     from selenium import webdriver
     from core.database import save_platform_result
     handler = create_handler(platform)
-    print("[AI] " + platform.display_name + " 创建处理器完成")
+    logger.info("[AI] " + platform.display_name + " 创建处理器完成")
     _STATUS[stock_code][platform.name] = "running"
     save_platform_result(stock_code, stock_name, date, platform.name,
                          "", 0, 0, 0, 0, "", "", "", "running")
@@ -75,11 +77,11 @@ def analyze_platform(platform, stock_code, prompt, date, stock_name="", headless
     cookie_file = os.path.join(default_profile, "Network", "Cookies")
     if os.path.exists(cookie_file):
         ck_size = os.path.getsize(cookie_file)
-        print("[AI] " + platform.display_name + " Cookie: " + str(ck_size) + " bytes")
+        logger.info("[AI] " + platform.display_name + " Cookie: " + str(ck_size) + " bytes")
         if ck_size < 100:
-            print("[AI] " + platform.display_name + " Cookie过小，可能需要重新登录")
+            logger.info("[AI] " + platform.display_name + " Cookie过小，可能需要重新登录")
     else:
-        print("[AI] " + platform.display_name + " Cookie不存在，需要登录")
+        logger.warning("[AI] " + platform.display_name + " Cookie不存在，需要登录")
 
     opts = webdriver.ChromeOptions()
     opts.add_argument("--user-data-dir=" + pdir)
@@ -110,7 +112,13 @@ def analyze_platform(platform, stock_code, prompt, date, stock_name="", headless
                               "risk": c.get("risk", "")}
                     ai_reason = c.get("reason", "").strip()
                     if ai_reason:
+                        # 清除引用标记如 \n6\n、\n3\n5\n、\n10\n，去掉残留换行
+                        ai_reason = re.sub(r'\n\d+(?:\n\d+)*\n', '', ai_reason)
                         r.opinion.reason = ai_reason
+                    ai_risk = detail.get("risk", "")
+                    if ai_risk:
+                        ai_risk = re.sub(r'\n\d+(?:\n\d+)*\n', '', ai_risk)
+                        detail["risk"] = ai_risk
                     # 3.8 数据清理：保存纯 JSON 格式到 raw_response
                     cleaned_json = json.dumps(parsed, ensure_ascii=False, indent=2)
             except:
@@ -131,19 +139,19 @@ def analyze_platform(platform, stock_code, prompt, date, stock_name="", headless
                 if verify:
                     plat_list = [p for p in verify.get("platforms", []) if p["name"] == platform.name]
                     if plat_list and plat_list[0].get("detail", {}).get("overall_score", 0) == ov:
-                        print("[AI] " + platform.display_name + " DB验证通过")
+                        logger.info("[AI] " + platform.display_name + " DB验证通过")
                     else:
-                        print("[WARN] " + platform.display_name + " DB回读不完整，重新保存")
+                        logger.warning("[WARN] " + platform.display_name + " DB回读不完整，重新保存")
                         save_platform_result(stock_code, stock_name, date, platform.name,
                                              r.opinion.suggestion, ov, fs, ts, ss,
                                              r.opinion.reason, risk, r.raw_text, "done")
                 else:
-                    print("[WARN] " + platform.display_name + " DB回读为空，重新保存")
+                    logger.warning("[WARN] " + platform.display_name + " DB回读为空，重新保存")
                     save_platform_result(stock_code, stock_name, date, platform.name,
                                          r.opinion.suggestion, ov, fs, ts, ss,
                                          r.opinion.reason, risk, r.raw_text, "done")
             except Exception as ve:
-                print("[WARN] " + platform.display_name + " DB验证异常: " + str(ve))
+                logger.warning("[WARN] " + platform.display_name + " DB验证异常: " + str(ve))
             _STATUS[stock_code][platform.name] = "done"
             return {"platform": platform.name, "suggestion": r.opinion.suggestion,
                     "reason": r.opinion.reason, "success": True, "detail": detail}
@@ -188,15 +196,15 @@ def analyze_stock(stock_data, stock_code, callback=None, stock_name="", headless
     threads = []
 
     def run_platform(i, platform):
-        print("\n--- 启动 " + platform.display_name + " 分析 ---")
+        logger.info("\n--- 启动 " + platform.display_name + " 分析 ---")
         results[i] = analyze_platform(platform, stock_code, prompt, date, sn, headless)
 
     for i, platform in enumerate(AI_PLATFORMS):
-        print("[AI] 准备启动 " + platform.display_name + " (" + str(i+1) + "/5)")
+        logger.info("[AI] 准备启动 " + platform.display_name + " (" + str(i+1) + "/5)")
         t = threading.Thread(target=run_platform, args=(i, platform), daemon=True)
         threads.append(t); t.start()
         if i < len(AI_PLATFORMS) - 1:
-            print("[AI] 等待5秒后启动下一个平台...")
+            logger.info("[AI] 等待5秒后启动下一个平台...")
             time.sleep(5)
 
     for t in threads:
@@ -235,66 +243,9 @@ def auto_analyze_all(callback=None):
     """扫描所有历史 + 今日数据，逐只分析未完成的股票"""
     global _AUTO_RUNNING
     if _AUTO_RUNNING:
-        print("[自动AI] 已有分析任务在运行，跳过")
+        logger.info("[自动AI] 已有分析任务在运行，跳过")
         return {"status": "already_running"}
     _AUTO_RUNNING = True
-
-    from core.database import get_stock_analysis
-
-    # 1. 收集所有历史 + 今日 enriched 文件
-    files = sorted(CACHE_DIR.glob("enriched_*.json"), reverse=True)
-    if not files:
-        print("[自动AI] 无历史数据")
-        _AUTO_RUNNING = False
-        return {"status": "no_data"}
-
-    # 2. 构建待分析列表（按日期倒序，今日优先）
-    pending = []
-    skipped = 0
-    seen = set()  # 去重：同一只股票只分析最近一次
-    for f in files:
-        date = f.stem.replace("enriched_", "")
-        try:
-            stocks = json.loads(f.read_text(encoding="utf-8"))
-        except:
-            continue
-        for s in stocks:
-            code = s.get("stock_code", "")
-            if code in seen:
-                continue
-            seen.add(code)
-            # 检查 DB 是否有完整数据
-            existing = get_stock_analysis(code, date)
-            if existing and existing.get("status") == "completed" and len(existing.get("platforms", [])) >= 5:
-                skipped += 1
-                continue
-            pending.append({"data": s, "code": code, "date": date})
-
-    total = len(pending)
-    print(f"[自动AI] 待分析 {total} 只，已有数据跳过 {skipped} 只")
-
-    if not pending:
-        if callback: callback("done", f"全部已有数据 ({skipped}只)")
-        _AUTO_RUNNING = False
-        return {"status": "done", "count": 0, "skipped": skipped}
-
-    if callback: callback("start", f"AI分析 {total} 只 ({skipped}只已有数据)")
-
-    # 3. 逐只分析
-    for i, item in enumerate(pending):
-        code = item["code"]
-        name = item["data"].get("stock_name", "")
-        print(f"[自动AI] ({i+1}/{total}) {name}({code})...")
-        if callback: callback("progress", f"({i+1}/{total}) {name}")
-        try:
-            analyze_stock(item["data"], code, stock_name=name, headless=True)
-        except Exception as e:
-            print(f"[自动AI] {name} 分析失败: {e}")
-
-    print(f"[自动AI] 完成 {total} 只股票分析")
-    if callback: callback("done", f"完成 {total} 只 ({skipped}只已有数据)")
-    _AUTO_RUNNING = False
-    return {"status": "done", "count": total, "skipped": skipped}
 
 
 def extract_suggestion(text):

@@ -2,9 +2,11 @@
 AI 量化交易系统 - Web UI 服务器
 """
 import http.server
-import json, os, subprocess, sys, time, urllib.parse, threading
+import json, os, subprocess, sys, time, urllib.parse, threading, re
 from pathlib import Path
 from datetime import datetime
+
+from loguru import logger
 
 ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT))
@@ -49,6 +51,13 @@ def read_json(path):
         except:
             return None
     return None
+
+
+def _clean_line_numbers(text):
+    """清除 AI 回复中的引用标记，如 \\n5\\n、\\n3\\n5\\n、\\n10\\n，同时去掉残留换行"""
+    if not text:
+        return text
+    return re.sub(r'\n\d+(?:\n\d+)*\n', '', text)
 
 
 def start_auto_ai():
@@ -107,6 +116,8 @@ class APIHandler(http.server.SimpleHTTPRequestHandler):
             self._ai_stock(params)
         elif path == "/api/ai-platform":
             self._ai_platform(params)
+        elif path == "/api/ai-platforms":
+            self._ai_platforms()
         elif path.startswith("/data/") or path.startswith("/logs/"):
             self._serve_data(path)
         else:
@@ -214,6 +225,11 @@ class APIHandler(http.server.SimpleHTTPRequestHandler):
                 try:
                     cached = json.loads(ai_cache.read_text(encoding="utf-8"))
                     if cached.get("status") == "completed":
+                        # 清洗缓存中的旧数据
+                        for p in cached.get("platforms", []):
+                            p["reason"] = _clean_line_numbers(p.get("reason", ""))
+                            if p.get("detail"):
+                                p["detail"]["risk"] = _clean_line_numbers(p["detail"].get("risk", ""))
                         detail["ai_analysis"] = cached
                 except:
                     pass
@@ -296,6 +312,12 @@ class APIHandler(http.server.SimpleHTTPRequestHandler):
         result = get_platform_status(code, platform, date)
         json_resp(self, result)
 
+    def _ai_platforms(self):
+        """返回所有可用AI平台列表"""
+        from execution.browser_agent import AI_PLATFORMS
+        platforms = [{"name": p.name, "display_name": p.display_name} for p in AI_PLATFORMS]
+        json_resp(self, {"platforms": platforms})
+
     def _ai_platform_run(self, data):
         """启动单个平台分析"""
         platform = data.get("platform", "")
@@ -366,7 +388,6 @@ class APIHandler(http.server.SimpleHTTPRequestHandler):
             self.send_response(200)
             ct = "application/json" if fp.suffix == ".json" else "text/plain"
             self.send_header("Content-Type", ct + "; charset=utf-8")
-            self.send_header("Access-Control-Allow-Origin", "*")
             self.end_headers()
             self.wfile.write(fp.read_bytes())
         else:
@@ -380,7 +401,7 @@ if __name__ == "__main__":
     from core.database import init_db
     init_db()
     srv = http.server.HTTPServer(("0.0.0.0", PORT), APIHandler)
-    print("\n  AI 量化交易系统 UI\n  http://localhost:" + str(PORT) + "\n")
+    logger.info("\n  AI 量化交易系统 UI\n  http://localhost:" + str(PORT) + "\n")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

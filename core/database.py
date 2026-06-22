@@ -1,18 +1,29 @@
 """
 AI 分析结果数据库 — SQLite 存储
+数据库路径从环境变量 AI_QUANT_TRADING_DB 获取
 """
-import sqlite3, json, time, sys
+import sqlite3, json, time, sys, os
 from pathlib import Path
 from datetime import datetime
 from typing import Optional, Dict, List
 
-DB_DIR = Path(__file__).parent.parent / "data"
-DB_PATH = DB_DIR / "analysis.db"
+# 从 .env 文件加载环境变量
+_env_file = Path(__file__).parent.parent / ".env"
+if _env_file.exists():
+    for _line in _env_file.read_text(encoding="utf-8").splitlines():
+        _line = _line.strip()
+        if _line and not _line.startswith("#") and "=" in _line:
+            _k, _v = _line.split("=", 1)
+            os.environ.setdefault(_k.strip(), _v.strip())
+
+_DB_PATH = os.environ.get("AI_QUANT_TRADING_DB", "")
+if not _DB_PATH:
+    _DB_PATH = str(Path(__file__).parent.parent / "data" / "ai_quant_trading.db")
 
 
 def _get_conn():
-    DB_DIR.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(DB_PATH))
+    Path(_DB_PATH).parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(_DB_PATH))
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")
     return conn
@@ -97,6 +108,16 @@ def save_aggregated_result(stock_code: str, stock_name: str, analysis_date: str,
     conn.close()
 
 
+def _clean_line_numbers(text: str) -> str:
+    """清除 AI 回复中的引用标记，如 \\n5\\n、\\n3\\n5\\n、\\n10\\n，同时去掉残留换行"""
+    if not text:
+        return text
+    import re
+    text = re.sub(r'\n\d+(?:\n\d+)*\n', '', text)
+    return text
+    return re.sub(r'\n\d+(?:\n\d+)*\n', '\n', text)
+
+
 def get_stock_analysis(stock_code: str, analysis_date: str) -> Optional[Dict]:
     """获取某只股票的完整分析结果"""
     conn = _get_conn()
@@ -121,9 +142,9 @@ def get_stock_analysis(stock_code: str, analysis_date: str) -> Optional[Dict]:
                 "fundamental_score": r["fundamental_score"],
                 "technical_score": r["technical_score"],
                 "sentiment_score": r["sentiment_score"],
-                "risk": r["risk"],
+                "risk": _clean_line_numbers(r["risk"]),
             },
-            "reason": r["reason"],
+            "reason": _clean_line_numbers(r["reason"]),
         }
         # 如果 detail 为空但 reason 包含 JSON，尝试解析
         if not r["overall_score"] and r["reason"] and r["reason"].strip().startswith("{"):
@@ -138,11 +159,11 @@ def get_stock_analysis(stock_code: str, analysis_date: str) -> Optional[Dict]:
                         "fundamental_score": c.get("fundamental_score", 0),
                         "technical_score": c.get("technical_score", 0),
                         "sentiment_score": c.get("sentiment_score", 0),
-                        "risk": c.get("risk", ""),
+                        "risk": _clean_line_numbers(c.get("risk", "")),
                     }
                     clean_reason = c.get("reason", "").strip()
                     if clean_reason:
-                        plat["reason"] = clean_reason
+                        plat["reason"] = _clean_line_numbers(clean_reason)
                     clean_sug = c.get("suggestion", "").strip()
                     if clean_sug:
                         plat["suggestion"] = clean_sug
@@ -228,20 +249,3 @@ def get_stocks_with_status(analysis_date: str) -> List[Dict]:
         (analysis_date,)).fetchall()
     conn.close()
     return [dict(r) for r in agg_rows]
-
-
-def init_platform_records(stock_code: str, stock_name: str, analysis_date: str,
-                          platforms: List[str]):
-    conn = _get_conn()
-    for p in platforms:
-        conn.execute("""
-            INSERT OR IGNORE INTO ai_analysis
-            (stock_code, stock_name, analysis_date, platform, status)
-            VALUES (?,?,?,?, 'pending')
-        """, (stock_code, stock_name, analysis_date, p))
-    conn.commit()
-    conn.close()
-
-
-# 启动时初始化
-init_db()

@@ -287,6 +287,7 @@ body{font-family:-apple-system,"Microsoft YaHei","PingFang SC",sans-serif;backgr
 <script>
 let stockData = [];
 let currentDate = new Date().toISOString().slice(0,10);
+var _PLATFORMS = []; // 从后端动态加载
 
 async function api(m,u,b){const r=await fetch(u,{method:m,headers:{"Content-Type":"application/json"},body:b?JSON.stringify(b):null});return await r.json()}
 
@@ -583,7 +584,7 @@ function renderAI(a){
 
     html+=errHtml+
       '<div style="margin-top:16px;text-align:center">'+
-        '<button class="btn btn-out pri" style="width:auto;display:inline-flex" onclick="startAiAnalysis()">重新分析</button>'+
+        '<button class="btn btn-out pri" style="width:auto;display:inline-flex" onclick="runAllPlatforms()">全部重新分析</button>'+
       '</div>'+
       '<div id="aiProgress" style="margin-top:12px;display:none"></div>';
 
@@ -593,7 +594,7 @@ function renderAI(a){
 
   document.getElementById("tab-ai").innerHTML='<div style="text-align:center;padding:24px">'+
     '<p style="color:rgba(255,255,255,.35);margin-bottom:16px">查询 5 个 AI 平台后给出综合买入建议</p>'+
-    '<button class="btn btn-pri" style="width:auto;display:inline-flex" onclick="startAiAnalysis()">开始AI分析</button>'+
+    '<button class="btn btn-pri" style="width:auto;display:inline-flex" onclick="showPlatformButtons()">选择平台分析</button>'+
     '<div id="aiProgress" style="margin-top:12px;display:none"></div>'+
   '</div>';
   }catch(e){
@@ -643,15 +644,53 @@ function cleanReason(text){
 
 async function refreshAll(){await Promise.all([loadToday(),loadHistory()]);}
 
-async function startAiAnalysis(){
+async function runPlatform(platform){
   const code=document.getElementById("detCode").textContent;
   const pEl=document.getElementById("aiProgress");
   pEl.style.display="block";
-  pEl.innerHTML='<div style="text-align:center;padding:16px;color:rgba(255,255,255,.5)">正在启动分析，请稍后刷新查看结果...</div>';
-  api("POST","/api/ai-analyze",{code:code,date:currentDate});
+  pEl.innerHTML='<div style="text-align:center;padding:16px;color:rgba(255,255,255,.5)">正在分析 '+platform+'，请稍后刷新查看...</div>';
+  await api("POST","/api/ai-platform-run",{platform:platform,code:code,date:currentDate});
+  // 3秒后刷新AI数据
+  setTimeout(async()=>{
+    var d=await api("GET","/api/stock-detail?code="+code+"&date="+currentDate);
+    if(d&&d.ai_analysis)renderAI(d.ai_analysis);
+  },3000);
+}
+
+async function runAllPlatforms(){
+  const code=document.getElementById("detCode").textContent;
+  const pEl=document.getElementById("aiProgress");
+  pEl.style.display="block";
+  pEl.innerHTML='<div style="text-align:center;padding:16px;color:rgba(255,255,255,.5)">正在分析全部'+_PLATFORMS.length+'个平台，请稍后...</div>';
+  for(var p of _PLATFORMS){
+    await api("POST","/api/ai-platform-run",{platform:p.name,code:code,date:currentDate});
+  }
+  setTimeout(async()=>{
+    var d=await api("GET","/api/stock-detail?code="+code+"&date="+currentDate);
+    if(d&&d.ai_analysis)renderAI(d.ai_analysis);
+  },5000);
+}
+
+async function loadPlatforms(){
+  var r=await api("GET","/api/ai-platforms");
+  if(r&&r.platforms)_PLATFORMS=r.platforms;
+}
+
+function showPlatformButtons(){
+  if(!_PLATFORMS||_PLATFORMS.length===0){loadPlatforms();setTimeout(showPlatformButtons,500);return;}
+  var h='<div style="text-align:center;padding:16px">';
+  h+='<button class="btn btn-pri" style="width:auto;display:inline-flex;margin:8px" onclick="runAllPlatforms()">🧠 全部AI分析 ('+_PLATFORMS.length+'个平台)</button>';
+  h+='<div style="margin:12px 0;color:rgba(255,255,255,.25);font-size:13px">或选择单个平台</div>';
+  for(var p of _PLATFORMS){
+    h+='<button class="btn btn-pri" style="width:auto;display:inline-flex;margin:4px" onclick="runPlatform(\''+p.name+'\')">'+p.display_name+'</button>';
+  }
+  h+='</div>';
+  document.getElementById("aiProgress").style.display="block";
+  document.getElementById("aiProgress").innerHTML=h;
 }
 
 refreshAll();
+loadPlatforms();
 </script>
 </body>
 </html>

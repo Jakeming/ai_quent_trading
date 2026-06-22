@@ -46,7 +46,7 @@ AI_PLATFORMS = [
         url="https://chat.deepseek.com/",
         prompt_selector="textarea",
         submit_selector="button[type='submit']",
-        response_selector=".ds-assistant-message-main-content",
+        response_selector="div.ds-markdown.ds-assistant-message-main-content",
         wait_seconds=30.0,
     ),
     AiPlatform(
@@ -61,24 +61,24 @@ AI_PLATFORMS = [
         name="tongyi", display_name="通义千问",
         url="https://www.qianwen.com/chat/",
         prompt_selector="textarea, [contenteditable='true']",
-        submit_selector="#qwpcicon-sendChat, button[type='submit']",
-        response_selector=".answer-common-card, .qk-md-paragraph",
-        wait_seconds=40.0,
+        submit_selector="button[aria-label='发送消息']",
+        response_selector="div.message-select-wrapper-answer-rqWekn",
+        wait_seconds=60.0,
     ),
     AiPlatform(
         name="yiyan", display_name="文心一言",
         url="https://yiyan.baidu.com/",
         prompt_selector="textarea, [contenteditable='true']",
         submit_selector="button[type='submit'], .send-btn",
-        response_selector=".agent-markdown, .mdRenderContainer__aCAHZRRB",
-        wait_seconds=40.0,
+        response_selector=".custom-html.md-stream-desktop",
+        wait_seconds=60.0,
     ),
     AiPlatform(
         name="doubao", display_name="豆包",
         url="https://www.doubao.com/chat/",
         prompt_selector="textarea, .semi-input-textarea",
         submit_selector="button[type='submit']",
-        response_selector=".justify-start .whitespace-pre-wrap",
+        response_selector=".container-enLQFx, .justify-start .whitespace-pre-wrap",
         wait_seconds=35.0,
     ),
 ]
@@ -502,42 +502,16 @@ class BrowserAgent:
 
 # ==================== 便捷函数 ====================
 
+
 def run_ai_screening(
-    candidates: List[Dict],
-    prompt_template: str,
-    platforms: List[str] = None,
-    aggregate_method: str = "weighted",
-    headless: bool = False,
-) -> Dict:
-    """完整 AI 筛选流程
-
-    1. 生成提示词
-    2. 向多 AI 并行提问
-    3. 解析回复为结构化意见
-    4. 聚合为最终决策
-
-    Args:
-        candidates: 候选股列表
-        prompt_template: 提示词模板函数（接收 candidates 参数）
-        platforms: AI 平台列表
-        aggregate_method: 聚合方法
-        headless: 是否无头模式
-
-    Returns:
-        {
-            "opinions": { platform: AiOpinion },
-            "decisions": { stock_code: AggregatedDecision },
-            "raw_responses": { platform: text },
-        }
-    """
+    candidates, prompt_template=None, platforms=None,
+    aggregate_method="weighted", headless=False
+):
+    """完整 AI 筛选流程"""
     from ai.prompt_templates import after_close_prompt
-
     prompt = prompt_template(candidates) if callable(prompt_template) else prompt_template
-
     with BrowserAgent(headless=headless) as agent:
         raw = agent.ask_all(prompt, platforms)
-
-    # 解析为结构化意见
     opinions = []
     for platform, text in raw.items():
         if not text:
@@ -553,87 +527,6 @@ def run_ai_screening(
                     reason=c.get("reason", ""),
                     raw_response=text,
                 ))
-
-    # 按股票聚合
     decisions = aggregate_by_stock(opinions, method=aggregate_method)
-
-    # 返回推荐买入的股票代码
-    approved = [
-        code for code, dec in decisions.items()
-        if dec.final_suggestion == "买入"
-    ]
-
-    return {
-        "opinions": opinions,        "decisions": decisions,
-        "approved": approved,
-        "raw_responses": raw,
-    }
-
-
-def run_ai_screening(
-    candidates: List[Dict],
-    prompt_template: str,
-    platforms: List[str] = None,
-    aggregate_method: str = "weighted",
-    headless: bool = False,
-) -> Dict:
-    """完整 AI 筛选流程
-
-    1. 生成提示词
-    2. 向多 AI 并行提问
-    3. 解析回复为结构化意见
-    4. 聚合为最终决策
-
-    Args:
-        candidates: 候选股列表
-        prompt_template: 提示词模板函数（接收 candidates 参数）
-        platforms: AI 平台列表
-        aggregate_method: 聚合方法
-        headless: 是否无头模式
-
-    Returns:
-        {
-            "opinions": { platform: AiOpinion },
-            "decisions": { stock_code: AggregatedDecision },
-            "raw_responses": { platform: text },
-        }
-    """
-    from ai.prompt_templates import after_close_prompt
-
-    prompt = prompt_template(candidates) if callable(prompt_template) else prompt_template
-
-    with BrowserAgent(headless=headless) as agent:
-        raw = agent.ask_all(prompt, platforms)
-
-    # 解析为结构化意见
-    opinions = []
-    for platform, text in raw.items():
-        if not text:
-            continue
-        parsed = parse_json_from_response(text)
-        if parsed and "candidates" in parsed:
-            for c in parsed["candidates"]:
-                opinions.append(AiOpinion(
-                    platform=platform,
-                    stock_code=c.get("stock_code", ""),
-                    suggestion=c.get("suggestion", "中性"),
-                    score=c.get("overall_score", 50),
-                    reason=c.get("reason", ""),
-                    raw_response=text,
-                ))
-
-    # 按股票聚合
-    decisions = aggregate_by_stock(opinions, method=aggregate_method)
-
-    # 返回推荐买入的股票代码
-    approved = [
-        code for code, dec in decisions.items()
-        if dec.final_suggestion == "买入"
-    ]
-
-    return {
-        "opinions": opinions,
-        "decisions": decisions,
-        "approved": approved,
-        "raw_responses": raw,
-    }
+    approved = [code for code, dec in decisions.items() if dec.final_suggestion == "买入"]
+    return {"opinions": opinions, "decisions": decisions, "approved": approved, "raw_responses": raw}

@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>AI 分析流程可视化测试</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"Microsoft YaHei",sans-serif;background:#0f0c29;color:#e0e0e0;padding:20px}
+h1{font-size:18px;margin-bottom:16px;color:#667eea}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.btn{padding:8px 16px;border:none;border-radius:6px;font-size:13px;cursor:pointer;font-weight:600}
+.btn-pri{background:linear-gradient(135deg,#667eea,#764ba2);color:#fff}
+.btn-suc{background:#52c41a;color:#fff}
+.btn-warn{background:#faad14;color:#333}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+select{padding:6px 10px;border-radius:6px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:#e0e0e0;font-size:13px}
+input{padding:6px 10px;border-radius:6px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:#e0e0e0;font-size:13px;width:120px}
+.steps{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.step{display:flex;align-items:center;gap:10px;padding:8px 12px;background:rgba(255,255,255,.04);border-radius:6px;border-left:3px solid rgba(255,255,255,.15);font-size:13px}
+.step .idx{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+.step .name{flex:1}
+.step .status{font-size:11px;width:120px;text-align:right}
+.step .time{font-size:10px;color:rgba(255,255,255,.35);width:80px;text-align:right}
+.step.done .idx{background:#52c41a;color:#fff}
+.step.done{border-left-color:#52c41a}
+.step.running .idx{background:#1890ff;color:#fff;animation:pulse 1s infinite}
+.step.running{border-left-color:#1890ff}
+.step.fail .idx{background:#ff4d4f;color:#fff}
+.step.fail{border-left-color:#ff4d4f}
+.step.pending .idx{background:rgba(255,255,255,.1);color:rgba(255,255,255,.3)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.log-box{background:rgba(0,0,0,.4);border-radius:6px;padding:12px;height:300px;overflow-y:auto;font-family:"Courier New",monospace;font-size:11px;line-height:1.6}
+.log-box .ts{color:rgba(255,255,255,.25)}
+.log-box .info{color:rgba(180,190,220,.7)}
+.log-box .ok{color:#52c41a}
+.log-box .warn{color:#faad14}
+.log-box .err{color:#ff4d4f}
+.result-box{background:rgba(255,255,255,.04);border-radius:6px;padding:12px;margin-top:12px;font-size:12px;white-space:pre-wrap;max-height:400px;overflow-y:auto;display:none}
+</style>
+</head>
+<body>
+
+<h1>🧪 AI 分析流程可视化测试</h1>
+
+<div class="controls">
+  <select id="platformSelect">
+    <option value="deepseek">DeepSeek</option>
+    <option value="kimi">Kimi</option>
+    <option value="tongyi">通义千问</option>
+    <option value="yiyan">文心一言</option>
+    <option value="doubao">豆包</option>
+  </select>
+  <input type="text" id="stockCode" value="603177" placeholder="股票代码">
+  <input type="text" id="stockDate" placeholder="日期(留空=今天)">
+  <button class="btn btn-pri" id="btnStart" onclick="startTest()">开始测试</button>
+  <button class="btn btn-warn" onclick="clearLog()">清空日志</button>
+</div>
+
+<div class="steps" id="steps"></div>
+<div class="log-box" id="logBox">点击"开始测试"运行完整流程...</div>
+<div class="result-box" id="resultBox"></div>
+
+<script>
+const STEP_NAMES = [
+  "构建 prompt",
+  "初始化 DB 记录",
+  "准备 Chrome profile + 检测 cookie",
+  "检测登录状态",
+  "检测输入框 + 输入提示词",
+  "提交",
+  "验证码检测",
+  "轮询等待回复 + 按钮状态检测",
+  "数据清洗（提取 JSON）",
+  "保存到数据库",
+  "二次验证 DB 写入",
+  "聚合决策 + 保存",
+  "返回前端结果"
+];
+
+function createSteps() {
+  const el = document.getElementById("steps");
+  el.innerHTML = STEP_NAMES.map((name, i) =>
+    `<div class="step pending" id="step${i}">
+      <div class="idx">${i+1}</div>
+      <div class="name">${name}</div>
+      <div class="status" id="status${i}"></div>
+      <div class="time" id="time${i}"></div>
+    </div>`
+  ).join("");
+}
+
+function step(i, status, msg) {
+  const el = document.getElementById("step" + i);
+  const st = document.getElementById("status" + i);
+  const tm = document.getElementById("time" + i);
+  el.className = "step " + status;
+  if (status === "running") st.textContent = msg || "进行中...";
+  else if (status === "done") { st.textContent = msg || "通过"; tm.textContent = new Date().toLocaleTimeString(); }
+  else if (status === "fail") { st.textContent = msg || "失败"; tm.textContent = new Date().toLocaleTimeString(); }
+  else st.textContent = "";
+  // Scroll current step into view
+  el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
+function log(msg, type) {
+  const box = document.getElementById("logBox");
+  const ts = new Date().toLocaleTimeString();
+  const cls = type === "ok" ? "ok" : type === "warn" ? "warn" : type === "err" ? "err" : "info";
+  box.innerHTML += `<div><span class="ts">[${ts}]</span> <span class="${cls}">${msg}</span></div>`;
+  box.scrollTop = box.scrollHeight;
+}
+
+function showResult(data) {
+  const box = document.getElementById("resultBox");
+  box.style.display = "block";
+  box.textContent = typeof data === "string" ? data : JSON.stringify(data, null, 2);
+}
+
+async function api(m, u, b) {
+  const r = await fetch(u, { method: m, headers: { "Content-Type": "application/json" }, body: b ? JSON.stringify(b) : null });
+  return await r.json();
+}
+
+createSteps();
+
+async function startTest() {
+  document.getElementById("btnStart").disabled = true;
+  document.getElementById("resultBox").style.display = "none";
+  createSteps();
+  log("开始测试...", "info");
+
+  const platform = document.getElementById("platformSelect").value;
+  const code = document.getElementById("stockCode").value.trim() || "603177";
+  const date = document.getElementById("stockDate").value.trim() || new Date().toISOString().slice(0, 10);
+  const names = { deepseek: "DeepSeek", kimi: "Kimi", tongyi: "通义千问", yiyan: "文心一言", doubao: "豆包" };
+
+  try {
+    // Step 1: 构建 prompt
+    step(0, "running");
+    log("获取股票数据...", "info");
+    const stockData = await api("GET", `/api/stock-detail?code=${code}&date=${date}`);
+    log(`获取到 ${names[platform]} 数据`, "ok");
+    step(0, "done", "完成");
+
+    // Step 2: 初始化 DB 记录（由后端接口自动完成）
+    step(1, "running");
+    log("检查数据库状态...", "info");
+    const statusBefore = await api("GET", `/api/ai-platform?platform=${platform}&code=${code}&date=${date}`);
+    log(`当前状态: ${statusBefore.status}`, statusBefore.status === "done" ? "ok" : "info");
+    step(1, "done", statusBefore.status);
+
+    // Step 3: 准备 Chrome profile + 检测 cookie
+    step(2, "running");
+    log("启动分析请求（后端自动处理 profile + cookie）...", "info");
+    const startResult = await api("POST", "/api/ai-platform-run", { platform, code, date });
+    log(`启动结果: ${startResult.status}`, startResult.status === "started" ? "ok" : "warn");
+    step(2, "done", "已启动");
+
+    // Step 4-8: 轮询等待各步骤完成
+    step(3, "running", "等待浏览器启动...");
+    step(4, "pending");
+    step(5, "pending");
+    step(6, "pending");
+    step(7, "running", "等待 AI 回复...");
+
+    log("后端正在自动执行: 登录检测→输入→提交→等待回复→数据清洗→保存", "info");
+
+    // 轮询等待分析完成
+    let attempts = 0;
+    const maxAttempts = 60; // 最多等 3 分钟
+    let lastStatus = "";
+
+    while (attempts < maxAttempts) {
+      await new Promise(r => setTimeout(r, 3000));
+      attempts++;
+
+      const status = await api("GET", `/api/ai-platform?platform=${platform}&code=${code}&date=${date}`);
+
+      if (status.status !== lastStatus) {
+        log(`[${attempts*3}s] 状态: ${status.status}`, status.status === "done" ? "ok" : "info");
+        lastStatus = status.status;
+      }
+
+      if (status.status === "done") {
+        step(3, "done", "已登录");
+        step(4, "done", "已输入");
+        step(5, "done", "已提交");
+        step(6, "done", "无验证码");
+        step(7, "done", `完成 (${Math.round(attempts*3)}秒)`);
+        step(8, "running", "清洗数据...");
+
+        // 读取结果
+        const result = await api("GET", `/api/ai-stock?code=${code}&date=${date}`);
+        log("分析完成！", "ok");
+
+        // Step 8: 数据清洗验证
+        const platformResult = result.platforms?.find(p => p.name === platform);
+        if (platformResult) {
+          const d = platformResult.detail || {};
+          log(`平台: ${platformResult.name}`, "info");
+          log(`建议: ${platformResult.suggestion}`, "info");
+          log(`综合评分: ${d.overall_score || 0}`, d.overall_score > 0 ? "ok" : "warn");
+          log(`基本面评分: ${d.fundamental_score || 0}`, "info");
+          log(`技术面评分: ${d.technical_score || 0}`, "info");
+          log(`风险: ${d.risk || "无"}`, "info");
+          const reasonLen = (platformResult.reason || "").length;
+          log(`分析理由: ${reasonLen} 字符`, reasonLen > 50 ? "ok" : "warn");
+          if (reasonLen > 0) log(`  首100字: ${platformResult.reason.substring(0, 100)}`, "info");
+
+          const hasScores = d.overall_score > 0 || d.fundamental_score > 0;
+          const hasReason = reasonLen > 20;
+          const isClean = !platformResult.reason?.startsWith("{");
+
+          step(8, hasScores && hasReason && isClean ? "done" : "warn",
+            `评分=${d.overall_score || 0} 理由=${reasonLen}字 清洗=${isClean?"是":"否"}`);
+
+          if (!isClean) log("⚠️ reason 未被清洗，仍含 JSON 格式", "warn");
+          if (!hasScores) log("⚠️ detail 为空，JSON 解析可能失败", "warn");
+        } else {
+          log(`未找到 ${platform} 的分析结果`, "err");
+          step(8, "fail", "无数据");
+        }
+
+        // Step 9: DB保存验证
+        step(9, "running");
+        const verifyAfter = await api("GET", `/api/ai-stock?code=${code}&date=${date}`);
+        if (verifyAfter && verifyAfter.status === "completed") {
+          step(9, "done", "DB 验证通过");
+        } else {
+          step(9, "fail", "DB 验证失败");
+        }
+
+        // Step 10-12: 聚合和返回
+        step(10, "done", "跳过(单平台测试)");
+        step(11, "done", "跳过(单平台测试)");
+
+        log("=== 完整流程完成 ===", "ok");
+        showResult(result);
+        document.getElementById("btnStart").disabled = false;
+        return;
+      }
+
+      if (status.status === "none" && attempts > 3) {
+        log("分析未启动，等待首次状态...", "warn");
+      }
+    }
+
+    // 超时
+    log("⏰ 等待超时 (3分钟)", "err");
+    step(7, "fail", "超时");
+    document.getElementById("btnStart").disabled = false;
+
+  } catch (e) {
+    log(`错误: ${e.message}`, "err");
+    document.getElementById("btnStart").disabled = false;
+  }
+}
+
+function clearLog() {
+  document.getElementById("logBox").innerHTML = "日志已清空";
+  document.getElementById("resultBox").style.display = "none";
+  createSteps();
+}
+</script>
+</body>
+</html>
