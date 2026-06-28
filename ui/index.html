@@ -204,6 +204,9 @@ body{font-family:-apple-system,"Microsoft YaHei","PingFang SC",sans-serif;backgr
       <div style="display:flex;flex-direction:column;gap:6px">
         <button class="btn btn-pri" onclick="runPipeline()">运行收盘采集</button>
         <button class="btn btn-suc" onclick="runExport()">同花顺导出</button>
+        <button class="btn btn-out" style="margin-top:4px" onclick="importLocalZT()">📥 导入本地数据</button>
+        <button class="btn btn-out" style="margin-top:4px" onclick="batchExportDateRange()">📅 批量导入历史</button>
+        <button class="btn btn-out" style="margin-top:4px" onclick="batchAiAnalyze()">🤖 批量AI分析</button>
       </div>
     </div>
     <div class="card">
@@ -364,6 +367,37 @@ async function runExport(){
   loadToday();
 }
 
+async function importLocalZT(){
+  const btn=event.target;btn.disabled=true;btn.textContent="导入中...";
+  document.getElementById("logBox").textContent="正在扫描 thsz_export 目录并导入...";
+  const r=await api("POST","/api/import-local-zt-file");
+  const d=r.data||{};
+  document.getElementById("logBox").textContent=JSON.stringify(r,null,2);
+  btn.disabled=false;btn.textContent="📥 导入本地数据";
+}
+
+async function batchExportDateRange(){
+  const btn=event.target;btn.disabled=true;btn.textContent="导入中...";
+  var today=new Date().toISOString().slice(0,10);
+  var start=prompt("起始日期 (yyyy-mm-dd):","2026-06-17");
+  if(!start){btn.disabled=false;btn.textContent="📅 批量导入历史";return}
+  var end=prompt("结束日期 (yyyy-mm-dd):",today);
+  if(!end){btn.disabled=false;btn.textContent="📅 批量导入历史";return}
+  document.getElementById("logBox").textContent="正在导入 "+start+" ~ "+end+" ...";
+  const r=await api("POST","/api/run-export-date-range",{startDate:start,endDate:end});
+  document.getElementById("logBox").textContent=JSON.stringify(r,null,2);
+  btn.disabled=false;btn.textContent="📅 批量导入历史";
+}
+
+async function batchAiAnalyze(){
+  const btn=event.target;btn.disabled=true;btn.textContent="分析中...";
+  document.getElementById("logBox").textContent="正在遍历股票列表，后台启动AI分析...";
+  const r=await api("POST","/api/ai-analyze-batch-stock");
+  const d=r.data||{};
+  document.getElementById("logBox").textContent=JSON.stringify(r,null,2);
+  btn.disabled=false;btn.textContent="🤖 批量AI分析";
+}
+
 async function loadHistory(){
   const h=await api("GET","/api/history");
   const el=document.getElementById("historyList");
@@ -406,26 +440,28 @@ async function showDetail(code){
   document.getElementById("tab-fundamental").innerHTML='';
   document.getElementById("tab-ai").innerHTML='';
   const d=await api("GET","/api/stock-detail?code="+code+"&date="+currentDate);
+  window._lastDetail=d;
   if(d.error){document.getElementById("tab-basic").innerHTML='<div class="loading">'+d.error+'</div>';return}
   _tabData.detail=d;
-  const b=d.basic;
-  document.getElementById("detName").textContent=b.name;
-  document.getElementById("detCode").textContent=b.code;
-  document.getElementById("detPrice").textContent="¥"+b.price.toFixed(2);
-  document.getElementById("detChange").textContent=(b.change_pct>0?"+":"")+b.change_pct+"%";
+  const b=d.basic||{};
+  document.getElementById("detName").textContent=b.name||'-';
+  document.getElementById("detCode").textContent=b.code||'-';
+  document.getElementById("detPrice").textContent=b.price?"¥"+b.price.toFixed(2):'-';
+  document.getElementById("detChange").textContent=(b.change_pct>0?"+":"")+(b.change_pct||0)+"%";
   const color=b.change_pct>0?"#ff4d4f":"rgba(255,255,255,.6)";
   document.getElementById("detPrice").style.color=color;
   document.getElementById("detChange").style.color=color;
   showTab("basic",document.querySelector(".panel-tab"));
-  // Render all tabs
-  renderBasic(d.basic);
-  renderTechnical(d.technical);
-  renderFundamental(d.fundamental);
-  // 从 stock-detail 返回的 ai_analysis 数据渲染
+  // Render all tabs (each wrapped to avoid cascading failures)
+  try{renderBasic(d.basic);}catch(e){console.error("renderBasic error:",e);}
+  try{renderTechnical(d.technical);}catch(e){console.error("renderTechnical error:",e);}
+  try{renderFundamental(d.fundamental);}catch(e){console.error("renderFundamental error:",e);}
   try{
+    console.log("[AI] ai_analysis data:",JSON.stringify(d.ai_analysis).slice(0,500));
     renderAI(d.ai_analysis);
   }catch(e){
     document.getElementById("tab-ai").innerHTML='<div style="text-align:center;padding:24px;color:red">AI分析加载失败: '+e.message+'</div>';
+    console.error("[AI] renderAI error:",e);
   }
 }
 
@@ -471,28 +507,49 @@ function renderFundamental(f){
 
 function renderAI(a){
   try{
-  const hasResult = a && a.status === 'completed';
+  const isCompleted = a && a.status === 'completed';
+  const hasPlatformData = a && a.platforms && a.platforms.some(p => p.suggestion && p.suggestion!=='');
+  const showCards = a && a.platforms && a.platforms.length > 0 && hasPlatformData;
   window._aiData = a;
 
-  if(hasResult){
-    const ag=a.aggregated||{};
+  if(showCards){
+    const isRunning = a && a.status === 'running';
     const ap=a.platforms||[];
-    const sug=ag.final_suggestion||'N/A';
-    const sugCls=sug==='买入'?'buy':sug==='观望'?'hold':'pass';
-    const conf=ag.confidence||'';
-    const confCol=conf==='高'?'#52c41a':conf==='中'?'#faad14':'rgba(255,255,255,.4)';
-    const score=ag.avg_score||0;
-    const pos=ag.positive_count||0;
-    const tot=ag.total_count||0;
-    const scorePct=Math.min(score,100);
+    const ag=a.aggregated||{};
 
-    // Consensus bar color
+    let sug=ag.final_suggestion||'';
+    let conf=ag.confidence||'';
+    let score=ag.avg_score||0;
+    let pos=ag.positive_count||0;
+    let tot=ag.total_count||0;
+    let methodUsed=ag.method_used||'weighted';
+
+    // 未完成聚合时，从已有平台数据自行计算
+    if(!sug && ap.length>0){
+      const valid=ap.filter(p=>p.detail && p.detail.overall_score>0);
+      if(valid.length>0){
+        const avg=valid.reduce((s,p)=>s+(p.detail.overall_score||0),0)/valid.length;
+        score=Math.round(avg);
+        methodUsed='partial-'+valid.length+'/5';
+        const posCount=valid.filter(p=>p.suggestion==='强烈推荐'||p.suggestion==='推荐').length;
+        pos=posCount;
+        tot=valid.length;
+        sug=avg>=65?'买入':'观望';
+        conf=avg>=80||avg<40?'高':'中';
+      }
+    }
+
+    const sugCls=sug==='买入'?'buy':sug==='观望'?'hold':'pass';
+    const confCol=conf==='高'?'#52c41a':conf==='中'?'#faad14':'rgba(255,255,255,.4)';
+    const scorePct=Math.min(score,100);
     const barColor = sug==='买入'?'#ff4d4f':sug==='观望'?'#faad14':'#52c41a';
 
     // Consensus area
-    let html='<div class="ai-consensus">'+
-      '<div class="big-sug '+sugCls+'">'+sug+'</div>'+
-      '<div class="consensus-meta">置信度 <span style="color:'+confCol+'">'+conf+'</span> · 总分 '+score+' · '+pos+'/'+tot+' 推荐 · 聚合: '+(ag.method_used||'weighted')+'</div>'+
+    let html='';
+    if(isRunning)html+='<div style="text-align:center;padding:6px 0 12px;font-size:12px;color:#faad14">⏳ 部分平台仍在分析中，展示已有结果</div>';
+    html+='<div class="ai-consensus">'+
+      '<div class="big-sug '+sugCls+'">'+(sug||'暂无')+'</div>'+
+      '<div class="consensus-meta">置信度 <span style="color:'+confCol+'">'+(conf||'-')+'</span> · 总分 '+score+' · '+pos+'/'+tot+' 推荐 · 聚合: '+methodUsed+'</div>'+
       '<div class="consensus-bar"><div class="fill" style="width:'+scorePct+'%;background:'+barColor+'"></div></div>'+
     '</div>';
 

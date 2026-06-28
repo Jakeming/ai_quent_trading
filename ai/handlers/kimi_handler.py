@@ -152,5 +152,5 @@ class KimiHandler(BaseHandler):
             pass
         return False
 
-    def get_response(self, driver, timeout=60) -> str:
+    def get_response(self, driver, timeout=160) -> str:
         return self._get_response_with_captcha_check(driver, timeout)

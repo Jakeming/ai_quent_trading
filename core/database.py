@@ -70,6 +70,7 @@ def init_db():
     """)
     conn.commit()
     conn.close()
+    init_stock_zt_table()
 
 
 def save_platform_result(stock_code: str, stock_name: str, analysis_date: str,
@@ -113,9 +114,195 @@ def _clean_line_numbers(text: str) -> str:
     if not text:
         return text
     import re
-    text = re.sub(r'\n\d+(?:\n\d+)*\n', '', text)
-    return text
-    return re.sub(r'\n\d+(?:\n\d+)*\n', '\n', text)
+    return re.sub(r'\n\d+(?:\n\d+)*\n', '', text)
+
+
+def init_stock_zt_table():
+    """创建涨停数据表 stock_zt"""
+    conn = _get_conn()
+    conn.executescript("""
+        CREATE TABLE IF NOT EXISTS stock_zt (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            stock_code TEXT NOT NULL,
+            stock_name TEXT NOT NULL,
+            price REAL,
+            change_pct REAL,
+            market_cap REAL,
+            circulate_ratio REAL,
+            limit_fengliu_ratio REAL,
+            limit_open_times INTEGER,
+            limit_fengcheng_ratio REAL,
+            limit_fengdan_amount REAL,
+            limit_final_time TEXT,
+            limit_reason_category TEXT,
+            zd_change REAL,
+            turnover_rate REAL,
+            amount REAL,
+            volume REAL,
+            limit_analysis TEXT,
+            lhb_info TEXT,
+            limit_date TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(stock_code, limit_date)
+        );
+        CREATE INDEX IF NOT EXISTS idx_stock_zt_date ON stock_zt(limit_date);
+        CREATE INDEX IF NOT EXISTS idx_stock_zt_code ON stock_zt(stock_code);
+    """)
+    conn.commit()
+    conn.close()
+
+
+def parse_zt_value(val):
+    """解析同花顺 xls 中的数值字段，处理 % / 亿 / 万 后缀"""
+    if val is None:
+        return None
+    val = str(val).strip().replace(",", "").replace("+", "")
+    if not val or val in ("-", "--", "nan", ""):
+        return None
+    if val.endswith("%"):
+        try:
+            return round(float(val.rstrip("%")), 4)
+        except:
+            return None
+    if val.endswith("亿"):
+        try:
+            return float(val.rstrip("亿")) * 1e8
+        except:
+            return None
+    if val.endswith("万"):
+        try:
+            return float(val.rstrip("万")) * 1e4
+        except:
+            return None
+    try:
+        return float(val)
+    except:
+        return None
+
+
+def _clean_col_name(name):
+    """去掉列名中的 [YYYYMMDD] 后缀"""
+    import re
+    return re.sub(r'\[\d{8}\]', '', name).strip()
+
+
+def import_zt_from_xls(file_path):
+    """解析一个同花顺 xls 文件并导入 stock_zt 表，返回导入统计"""
+    import pandas as pd
+    from pathlib import Path
+
+    fpath = Path(file_path)
+    if not fpath.exists():
+        return {"success": False, "error": "file not found: " + file_path}
+
+    df = pd.read_csv(str(fpath), sep='\t', encoding='gb18030')
+    if df.empty:
+        return {"success": False, "error": "empty file"}
+
+    col_map = {c: _clean_col_name(c) for c in df.columns}
+    df.rename(columns=col_map, inplace=True)
+
+    if "代码" not in df.columns or "涨停日期" not in df.columns:
+        return {"success": False, "error": "missing required columns: 代码 or 涨停日期"}
+
+    col_mapping = {
+        "代码": "stock_code", "名称": "stock_name", "价格": "price",
+        "涨幅": "change_pct", "流通市值": "market_cap",
+        "流通股合计占总股本比例": "circulate_ratio",
+        "涨停封流比": "limit_fengliu_ratio",
+        "涨停开板次数": "limit_open_times",
+        "涨停封成比": "limit_fengcheng_ratio",
+        "涨停封单额": "limit_fengdan_amount",
+        "最终涨停时间": "limit_final_time",
+        "涨停原因类别": "limit_reason_category",
+        "涨跌": "zd_change", "换手%": "turnover_rate",
+        "成交额": "amount", "成交量": "volume",
+        "涨停分析": "limit_analysis", "龙虎榜": "lhb_info",
+        "涨停日期": "limit_date",
+    }
+
+    conn = _get_conn()
+    inserted = 0
+
+    for _, row in df.iterrows():
+        try:
+            code = str(row.get("代码", "")).strip()
+            date = str(row.get("涨停日期", "")).strip()
+            if not code or not date:
+                continue
+            vals = {db_col: row.get(src_col) for src_col, db_col in col_mapping.items()}
+            conn.execute("""
+                INSERT OR REPLACE INTO stock_zt
+                (stock_code, stock_name, price, change_pct, market_cap,
+                 circulate_ratio, limit_fengliu_ratio, limit_open_times,
+                 limit_fengcheng_ratio, limit_fengdan_amount, limit_final_time,
+                 limit_reason_category, zd_change, turnover_rate, amount, volume,
+                 limit_analysis, lhb_info, limit_date)
+                VALUES (?,?,?,?,?, ?,?,?,?,?, ?,?,?,?,?, ?,?,?,?)
+            """, (
+                code,
+                str(vals.get("stock_name", "")),
+                parse_zt_value(vals.get("price")),
+                parse_zt_value(vals.get("change_pct")),
+                parse_zt_value(vals.get("market_cap")),
+                parse_zt_value(vals.get("circulate_ratio")),
+                parse_zt_value(vals.get("limit_fengliu_ratio")),
+                int(parse_zt_value(vals.get("limit_open_times")) or 0),
+                parse_zt_value(vals.get("limit_fengcheng_ratio")),
+                parse_zt_value(vals.get("limit_fengdan_amount")),
+                str(vals.get("limit_final_time", "")),
+                str(vals.get("limit_reason_category", "")),
+                parse_zt_value(vals.get("zd_change")),
+                parse_zt_value(vals.get("turnover_rate")),
+                parse_zt_value(vals.get("amount")),
+                parse_zt_value(vals.get("volume")),
+                str(vals.get("limit_analysis", "")),
+                str(vals.get("lhb_info", "")),
+                date,
+            ))
+            inserted += 1
+        except:
+            pass
+
+    conn.commit()
+    conn.close()
+    # 自动拆分 stock_code 为 stock_type + code
+    try:
+        split_stock_zt_code()
+    except:
+        pass
+    return {"success": True, "inserted": inserted, "file_name": fpath.name}
+
+
+def split_stock_zt_code():
+    """将 stock_zt 表中 stock_code 从 'SZ000695' 拆分为 stock_type='SZ', code='000695'"""
+    import re
+    conn = _get_conn()
+
+    # 添加新列（若不存在）
+    existing = [c["name"] for c in conn.execute("PRAGMA table_info(stock_zt)").fetchall()]
+    if "stock_type" not in existing:
+        conn.execute("ALTER TABLE stock_zt ADD COLUMN stock_type TEXT DEFAULT ''")
+    if "code" not in existing:
+        conn.execute("ALTER TABLE stock_zt ADD COLUMN code TEXT DEFAULT ''")
+
+    rows = conn.execute("SELECT id, stock_code FROM stock_zt WHERE stock_type='' OR code=''").fetchall()
+    updated = 0
+    errors = []
+
+    for r in rows:
+        sc = r["stock_code"]
+        m = re.match(r'^([A-Z]{2})(\d{6})$', sc)
+        if m:
+            conn.execute("UPDATE stock_zt SET stock_type=?, code=? WHERE id=?",
+                         (m.group(1), m.group(2), r["id"]))
+            updated += 1
+        else:
+            errors.append(sc)
+
+    conn.commit()
+    conn.close()
+    return {"success": True, "updated": updated, "errors": errors, "total": len(rows)}
 
 
 def get_stock_analysis(stock_code: str, analysis_date: str) -> Optional[Dict]:
@@ -219,7 +406,6 @@ def get_stock_status(stock_code: str, analysis_date: str) -> Dict:
         (stock_code, analysis_date)).fetchone()
     conn.close()
 
-    # 如果agg存在且平台数>=5 → 完成
     platform_status = {}
     for r in rows:
         platform_status[r["platform"]] = r["status"]
@@ -245,7 +431,21 @@ def set_platform_status(stock_code: str, analysis_date: str,
 def get_stocks_with_status(analysis_date: str) -> List[Dict]:
     conn = _get_conn()
     agg_rows = conn.execute(
-        "SELECT * FROM aggregated_analysis WHERE analysis_date=? ORDER BY avg_score DESC",
         (analysis_date,)).fetchall()
     conn.close()
     return [dict(r) for r in agg_rows]
+
+
+def init_platform_records(stock_code: str, stock_name: str, analysis_date: str, platforms: list):
+    """为某只股票初始化所有平台的 AI 分析记录（status=pending）"""
+    conn = _get_conn()
+    for plat in platforms:
+        conn.execute("""
+            INSERT OR IGNORE INTO ai_analysis
+            (stock_code, stock_name, analysis_date, platform,
+             overall_score, fundamental_score, technical_score, sentiment_score,
+             reason, risk, raw_response, status)
+            VALUES (?,?,?,?, 0,0,0,0, '', '', '', 'pending')
+        """, (stock_code, stock_name, analysis_date, plat))
+    conn.commit()
+    conn.close()
